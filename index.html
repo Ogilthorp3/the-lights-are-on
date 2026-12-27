@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The lights are on</title>
+<meta name="description" content="A crash course in how AI works, and in how we might find out whether it's conscious. No maths needed.">
+<link rel="canonical" href="https://ogilthorp3.github.io/the-lights-are-on/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ogilthorp3.github.io/the-lights-are-on/">
+<meta property="og:title" content="The lights are on. Is anyone home?">
+<meta property="og:description" content="A crash course in how AI works, and in how we might find out whether it's conscious. With nine side quests where small machines really learn in your browser.">
+<meta property="og:image" content="https://ogilthorp3.github.io/the-lights-are-on/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A brick building at dusk with a few lit windows. The biggest one holds the word spider.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%238a3a2b'/%3E%3Crect x='9' y='6' width='14' height='20' fill='%23ffe28c'/%3E%3Cpath d='M16 6v20M9 14h14' stroke='%237a4a2a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e2429);--ink:light-dark(#1d1b19,#f0f3ee);--mut:light-dark(#5a564f,#a9bcb8);--line:light-dark(#cfcac1,#33545a);--brick:light-dark(#9a3d2a,#f2a48b);--teal:#17434a;--wall:#8a3a2b;--lamp:#ffe28c;--on-lamp:#2b2100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;line-height:1.02;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,8.4vw,92px);font-weight:800}h2{font-size:clamp(36px,5vw,58px);font-weight:800}h3{font-size:clamp(25px,2.6vw,31px);font-weight:700}
+p{margin:0;max-width:60ch}p+p{margin-top:1em}
+.band{padding:clamp(48px,7vw,96px) max(5vw,18px)}.wrap{max-width:1120px;margin-inline:auto}
+.dusk{background:var(--teal);color:#f3f6f1;--ink:#f3f6f1;--mut:#bcd0ce;--line:#3f6d74;--brick:#ffb59c}
+.lit{background:var(--lamp);color:var(--on-lamp);--ink:var(--on-lamp);--mut:#5d4a10;--line:#c9a93f}
+.wall{background:var(--wall);color:#fff6f1;--ink:#fff6f1;--mut:#f3cfc2;--line:#b0604d;--brick:#ffe28c}
+.two{display:grid;gap:clamp(28px,5vw,72px);align-items:start}@media(min-width:880px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.stack>*+*{margin-top:1.1em}.stack>h2+*{margin-top:.55em}
+button{font:600 16px/1.2 "Libre Franklin",system-ui,sans-serif;color:inherit;background:none;border:2px solid currentColor;border-radius:3px;min-height:44px;padding:9px 16px;cursor:pointer}
+button.go{background:var(--lamp);border-color:var(--lamp);color:var(--on-lamp)}button[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp);color:var(--on-lamp)}
+:focus-visible{outline:3px solid var(--brick);outline-offset:3px}
+a{color:inherit;text-underline-offset:3px}.src{font-size:14px;color:var(--mut)}.src a{white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.wall,.dusk{--frame:#c27a63}
+.q{padding:0 2px;border-bottom:3px solid var(--brick);text-decoration:none}
+.q::after,.hint i{content:"";display:inline-block;width:12px;height:15px;margin:0 1px 0 6px;vertical-align:-2px;border:2px solid var(--frame,var(--wall));background:linear-gradient(var(--frame,var(--wall)),var(--frame,var(--wall))) 50%/2px 100% no-repeat,linear-gradient(var(--frame,var(--wall)),var(--frame,var(--wall))) 0 45%/100% 2px no-repeat,#19363c}
+.q:hover,.q.done{background:var(--lamp);color:var(--on-lamp)}.q.done::after{--frame:#8a3a2b;background-color:#fffbe8}
+.hint{display:flex;gap:16px;align-items:flex-start;max-width:64ch;margin-bottom:clamp(28px,4vw,48px);padding:16px 18px;border:2px solid var(--ink)}.hint i{flex:none;width:26px;height:34px;margin:4px 0 0;background-size:2px 100%,100% 2px}
+#room{width:min(1120px,96vw);max-width:none;height:min(94dvh,980px);max-height:none;margin:auto;padding:0;border:12px solid var(--wall);background:var(--bg);color:var(--ink);overscroll-behavior:contain}
+#room::backdrop{background:#0b1d21d9}.in-room{overflow:hidden}
+#room>:first-child{position:sticky;top:0;z-index:2}.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px;background:var(--wall);color:#fff6f1}
+.bar button{white-space:nowrap}.count{display:flex;gap:12px;align-items:center;font-size:15px;white-space:nowrap}.count .lamps{display:flex;gap:4px}.lamps i{width:11px;height:15px;background:#19363c;border:2px solid #c27a63}.lamps i.y{background:var(--lamp)}
+.inside{padding:clamp(24px,4vw,44px) max(18px,3.5%) 52px}.term{margin-top:8px;color:var(--mut)}
+.goal{display:flex;gap:16px;align-items:center;margin:20px 0 26px;padding:12px 16px;border:2px solid var(--line);font-size:18px}.goal p{max-width:none}.goal i{flex:none;width:24px;height:32px;background:#19363c;border:3px solid #c27a63}
+.goal.y{background:var(--lamp);color:var(--on-lamp);border-color:var(--lamp)}.goal.y i{background:#fffbe8;border-color:#8a3a2b;animation:lamp .45s steps(4)}
+.split{display:grid;gap:30px clamp(28px,4vw,48px);align-items:start;margin-bottom:30px}@media(min-width:900px){.split{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
+.lab{padding:clamp(16px,2.6vw,26px);background:#0f3036;color:#f3f6f1;--ink:#f3f6f1;--mut:#bcd0ce;--line:#3f6d74;--brick:#ffb59c;--track:#5f8b90;--thumb:#ffe28c}.lab .small{font-size:15px;color:var(--mut)}.lab .tell{font-weight:600;min-height:1.6em}.lab button:disabled{opacity:.45;cursor:default}
+.lab input[type=text],.lab textarea{display:block;width:100%;padding:10px 12px;font:17px/1.5 "Libre Franklin",system-ui,sans-serif;color:inherit;background:#19363c;border:2px solid #5f8b90;border-radius:3px;resize:vertical}
+.ctl{display:grid;gap:8px}.ctl[hidden]{display:none}.slide{grid-template-columns:minmax(0,1fr) auto;gap:0 14px}.slide input{grid-column:1/-1}.slide output{font-weight:600}
+.tiles{display:flex;flex-wrap:wrap;gap:4px;max-width:none}.tiles span,.tiles button{min-height:0;padding:3px 7px;background:#19363c;border:2px solid #c27a63;border-radius:0;font-weight:400;font-size:17px;line-height:1.35;white-space:pre}.tiles .y{background:var(--lamp);color:var(--on-lamp)}
+.tap button{min-width:36px;min-height:44px;padding:4px;text-align:center;font-size:20px}.tap button[aria-pressed=true]{border-color:#fff6f1}
+.pane{display:grid;place-items:center;width:100%;min-height:112px;padding:12px 8px;container-type:inline-size;background:var(--lamp);color:#3a1d12;border:7px solid #c27a63;border-bottom-width:12px;border-radius:0}.pane b{font:800 clamp(28px,11cqw,58px)/1.05 "Big Shoulders Display","Arial Narrow",sans-serif}
+button.pane:hover{background:#fff1bd}.duel{display:grid;grid-template-columns:1fr 1fr;gap:12px}.duel .tell{grid-column:1/-1;max-width:none}@media(max-width:560px){.duel{grid-template-columns:1fr}}
+.names{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font:700 23px/1.2 "Big Shoulders Display","Arial Narrow",sans-serif;min-height:2.4em}.names .copy{color:#ffb59c}.names small{margin-left:5px;font:14px "Libre Franklin",system-ui,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:8px;font-size:15px;max-width:none}.key i{display:inline-block;width:18px;height:3px;margin-right:7px;vertical-align:4px}.key>:last-child{margin-left:auto;color:var(--mut)}.plot{height:168px;touch-action:pan-y}.plot svg{display:block}.lab svg text{font:14px "Libre Franklin",system-ui,sans-serif}.plot text{fill:#bcd0ce}
+.compass,.ring{width:min(100%,380px);margin-inline:auto}.compass{touch-action:none;cursor:grab}.compass svg,.ring svg{display:block;width:100%}.compass svg text{font-size:16px}.ring svg text{font-size:12.5px;font-weight:600;fill:#2b2100}.plot svg text{paint-order:stroke;stroke:#0f3036;stroke-width:4px}
+.lab canvas{display:block;width:min(100%,400px);height:auto;margin-inline:auto}.map{position:relative;width:min(100%,360px);aspect-ratio:1;margin-inline:auto;cursor:crosshair}.map canvas,.over{position:absolute;inset:0;width:100%;height:100%}.over svg{display:block}.axes{margin-top:8px!important;font-size:15px;color:var(--mut)}
+.pushes{width:100%;border-collapse:collapse;font-size:16px}.pushes th,.pushes td{padding:7px 0;text-align:left;font-weight:400;border-top:1px solid var(--line)}.pushes tr:first-child th{border:0;color:var(--mut);font-size:15px}
+.likes{display:grid;gap:12px}.likes div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.likes i{grid-column:1/-1;height:14px;background:var(--lamp)}.likes .no{background:#74c0dc}.likes b{font-weight:600}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.meter b{font-weight:600}.meter div{position:relative;grid-column:1/-1;height:16px;background:#19363c}.meter i{position:absolute;inset:0 auto 0 0;background:var(--lamp)}.meter u{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff6f1}
+.lab progress{width:100%;height:14px;accent-color:var(--lamp)}.verdict{font:800 clamp(28px,4vw,38px)/1.1 "Big Shoulders Display","Arial Narrow",sans-serif;color:var(--lamp)}
+.floors{display:grid;gap:4px}.floors>div{display:grid;grid-template-columns:1.6em minmax(60px,1fr) 3.1em minmax(0,1.5fr);gap:10px;align-items:center;min-height:30px;font-size:15px}.floors em{font:700 22px/1 "Big Shoulders Display","Arial Narrow",sans-serif;text-align:right}.floors div div{height:18px;background:#19363c;outline:2px solid #c27a63}.floors i{display:block;height:100%;background:var(--lamp)}.floors b{font-weight:600}.floors span{color:var(--mut);font-size:14px;line-height:1.25}
+.formula{padding:12px 14px;border:2px solid var(--line);font-weight:600}.down{margin-top:26px!important}.down details{color:#f3f6f1;background:#1d5059;--mut:#bcd0ce;--line:#5f8b90}.down details:nth-child(2){background:#154049}.down details:nth-child(3){background:#0c2a30}
+.down summary{padding:14px 18px;font-weight:600;cursor:pointer}.down details>div{padding:4px 18px 20px}.down pre{margin:0;padding:14px;background:#0a2227;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+@media(max-width:700px){#room{width:100vw;height:100dvh;border-width:0}}@media(max-width:420px){.count .lamps{gap:3px}.lamps i{width:9px;height:13px}}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll a{flex:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(#17434a,#2a6a72)}
+.hero nav{display:flex;gap:20px;padding:14px max(5vw,18px,calc(50% - 560px));font-size:15px}
+.hero nav a{color:#dcebe8;text-decoration:none;padding:10px 0}.hero nav a:hover{text-decoration:underline}
+.head{padding:clamp(18px,3vw,40px) max(5vw,18px,calc(50% - 560px)) clamp(18px,3vw,34px)}
+.head p{font-size:clamp(18px,2vw,22px);line-height:1.45;margin-top:14px;max-width:44ch}
+#facade{height:318px}@media(min-width:620px){#facade{height:420px}}#facade svg{display:block}
+.big rect.g{animation:lamp .45s steps(4)}.big text{font:800 40px "Big Shoulders Display","Arial Narrow",sans-serif;fill:#3a1d12;text-anchor:middle}
+@keyframes lamp{0%{opacity:.15}30%{opacity:1}55%{opacity:.35}100%{opacity:1}}
+.sign{background:#0f3036;padding:clamp(28px,4vw,48px) max(5vw,18px)}
+.ask{font-size:clamp(20px,2.2vw,25px);line-height:1.35;margin-top:16px;min-height:2.7em}
+.ans{margin:10px 0 16px;font-size:18px}.ans b{font:800 clamp(30px,3.6vw,42px)/1.05 "Big Shoulders Display","Arial Narrow",sans-serif;color:var(--lamp);display:block}
+</style>
+<header class="hero dusk" id="top">
+  <nav class="scroll" aria-label="Chapters">
+    <a href="#game">The game</a><a href="#grew">What grew</a><a href="#look">Attention</a><a href="#brain">Brains</a><a href="#talk">Talking</a><a href="#quests">Side quests</a><a href="#mystery">The mystery</a><a href="#two">Two questions</a><a href="#evidence">Evidence</a><a href="#theories">Theories</a><a href="#experiments">Experiments</a><a href="#number">Your number</a><a href="#sources">Sources</a>
+  </nav>
+  <div class="head">
+    <h1>The lights are on. Is anyone home?</h1>
+    <p>A crash course in how AI works, and in how we might find out whether it's conscious. No maths needed.</p>
+  </div>
+  <div id="facade" role="img"></div>
+  <div class="sign">
+    <div class="wrap two">
+      <div class="stack">
+        <p>Think of a language model as a big building at night. You can see that something's going on in there, but almost every window is dark.</p>
+        <p>Researchers have learned to find a few of the lit windows and read the idea inside. Change the idea, and the model changes its answer. Go on, try it.</p>
+        <p class="src">Simplified from a study of Claude: <a data-s="workspace"></a></p>
+      </div>
+      <div>
+        <div class="row" role="group" aria-label="Choose a question" id="tabs"></div>
+        <p class="ask" id="ask"></p>
+        <p class="ans" aria-live="polite">The model says <b id="ans"></b></p>
+        <button class="go" id="swap"></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.dial{display:grid;gap:8px 22px;grid-template-columns:minmax(0,1fr) auto;align-items:center}.dial label{grid-column:1/-1}
+.dial output{font:800 58px/1 "Big Shoulders Display","Arial Narrow",sans-serif;min-width:2.1ch;text-align:right}
+input[type=range]{appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:var(--track,var(--on-lamp));border-radius:4px}input[type=range]::-moz-range-track{height:8px;background:var(--track,var(--on-lamp));border-radius:4px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:32px;height:32px;margin-top:-12px;border-radius:50%;background:var(--thumb,var(--wall));border:4px solid #fff}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--thumb,var(--wall));border:4px solid #fff}
+</style>
+<section class="band lit" aria-labelledby="h-first">
+  <div class="wrap two">
+    <div class="stack"><h2 id="h-first">First, put a number on it</h2><p>How likely is it that today's AI feels anything? Slide to your best guess. It stays in your browser, and you can change your mind at the end.</p></div>
+    <div class="dial"><label for="first">From "no chance" to "certain"</label><input type="range" id="first" min="0" max="100" value="50"><output for="first" id="first-o">50%</output></div>
+  </div>
+</section>
+
+<style>
+.table{background:var(--wall);color:#fff6f1;padding:clamp(20px,3vw,32px);--brick:#ffe28c}
+.say{font:700 clamp(28px,3.4vw,38px)/1.15 "Big Shoulders Display","Arial Narrow",sans-serif}.blank{display:inline-block;min-width:3.2em;text-align:center;background:var(--lamp);color:var(--on-lamp);padding:0 .3em}
+#bets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+.bet{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600}.pile{height:124px;display:flex;flex-direction:column-reverse;gap:3px}
+.pile i{width:46px;height:9px;border-radius:5px;background:var(--lamp);box-shadow:inset 0 -3px 0 #d9b04e}
+.bet div{display:flex;gap:6px}.bet button{width:44px;padding:0;font-size:22px}@media(max-width:480px){.bet div{flex-direction:column-reverse}}
+.told{min-height:6.6em;margin-top:16px}.told p+p{margin-top:.5em}
+.sizes{display:grid;gap:18px clamp(24px,5vw,64px);grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:clamp(36px,5vw,60px);border-top:2px solid var(--ink);padding-top:22px}
+.sizes p{margin:0}.sizes b{display:block;font:800 clamp(44px,6vw,72px)/1 "Big Shoulders Display","Arial Narrow",sans-serif}
+</style>
+<section class="band" id="game" aria-labelledby="h-game">
+  <div class="wrap">
+    <p class="hint"><i aria-hidden="true"></i><span>Some words on this page have a little window next to them. Tap one and you're off on a side quest, with a real experiment to run. Finish it and the light goes on, there and in the building at the top.</span></p>
+    <div class="two">
+      <div class="stack">
+        <h2 id="h-game">Play the machine's game</h2>
+        <p>I cover the next word of a sentence. You get ten chips to bet on what it is. That's the whole game, and it's how a language model learns nearly everything it knows.</p>
+        <p>The score is how surprised you are. Bet a lot on the right word and you're barely surprised. Bet a little and it stings. Bet nothing on a word and then see it turn up, and you've said the impossible just happened.</p>
+        <p>So the winning play is to be honest. Bet the odds you really believe, no bolder and no shyer.</p>
+      </div>
+      <div class="table">
+        <p class="say">The cat sat on the <span class="blank" id="blank">?</span></p>
+        <div id="bets"></div>
+        <div class="row"><button class="go" id="play">Uncover the word</button><span id="left" aria-live="polite"></span></div>
+        <div class="told" id="told" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="two" style="margin-top:clamp(36px,5vw,64px)">
+      <div class="stack">
+        <p>Now play it trillions of times. The text is its own answer sheet, so nobody has to mark the homework.</p>
+        <p>Inside the machine are dials, billions of them, all set at random to begin with. Each time it's surprised, every dial <a class="q" data-q="dials" href="#quest-dials">turns by a hair</a>, in whichever direction would have made the surprise smaller. Then it plays again. That's <a class="q" data-q="train" href="#quest-train">training</a>. The rest is engineering, though there's an awful lot of it.</p>
+      </div>
+      <div class="stack">
+        <p>Nobody teaches it grammar. Nobody tells it where Paris is. But try guessing the next word of "The capital of France is" without knowing.</p>
+        <p>And it can't just write everything down, because there's far more text than there are dials. So it's under pressure to find patterns. One rule that covers a thousand cases beats a thousand notes.</p>
+        <p>It isn't only words, either. Cut a picture into little tiles and the machine can play the same game with those. Sound works too. <span class="src"><a data-s="pictures"></a></span></p>
+      </div>
+    </div>
+    <div class="sizes"><p><b data-n="dials"></b>dials in Llama 3.1, a big model from Meta</p><p><b data-n="pieces"></b><a class="q" data-q="tokens" href="#quest-tokens">pieces of text</a> it read, each a word or part of one</p><p><b data-n="ratio"></b>pieces of text for every dial. <span class="src"><a data-s="llama"></a></span></p></div>
+  </div>
+</section>
+
+<style>
+#clock svg{display:block;width:min(100%,360px);margin-inline:auto}#clock text{font:700 21px "Big Shoulders Display","Arial Narrow",sans-serif;fill:#f3f6f1;text-anchor:middle}
+.step{display:flex;align-items:center;gap:8px}.step button{width:44px;padding:0;font-size:22px}.step b{min-width:4.2ch;text-align:center;font:800 32px/1 "Big Shoulders Display","Arial Narrow",sans-serif}
+.sum{font:800 clamp(40px,6vw,60px)/1 "Big Shoulders Display","Arial Narrow",sans-serif;text-align:center;margin:14px auto 18px;color:var(--lamp)}
+.layers svg{display:block;width:100%;max-width:460px;margin-inline:auto}.layers text{font:16px "Libre Franklin",system-ui,sans-serif;fill:currentColor}.layers .t{font-weight:600}.layers .s{font-size:14px;fill:var(--mut)}
+</style>
+<section class="band dusk" id="grew" aria-labelledby="h-grew">
+  <div class="wrap two">
+    <div class="stack">
+      <h2 id="h-grew">What grew in there</h2>
+      <p>Nobody sets the dials by hand, so what do they end up doing? For one very small machine, we know.</p>
+      <p>It was given thousands of sums on a clock, the kind where 10 plus 4 makes 2. Nobody told it about clocks. At first it memorized the answers, and it was hopeless at any sum it hadn't seen.</p>
+      <p>Then people let it keep training, <a class="q" data-q="grok" href="#quest-grok">long after it looked finished</a>, and it started getting new sums right. When they opened it up, they found circles. It had laid the numbers out around rings, and it was adding by turning.</p>
+      <p>Nobody put the circles there. They seem to have been the cheapest way to be right. Hold on to that, because it's the most important idea on this page. Push a machine hard enough to guess well, and sometimes it builds a little of the thing it's guessing about.</p>
+      <p class="src"><a data-s="grokking"></a>, <a data-s="clock"></a>. The real clock had 113 hours.</p>
+    </div>
+    <div id="clock">
+      <div id="face"></div>
+      <p class="sum" id="sum" aria-live="polite"></p>
+      <div class="row" style="justify-content:center;gap:22px">
+        <div class="step"><button data-c="s-" aria-label="Start one hour earlier">−</button><b id="cs"></b><button data-c="s+" aria-label="Start one hour later">+</button></div>
+        <div class="step"><button data-c="a-" aria-label="Add one hour less">−</button><b id="ca"></b><button data-c="a+" aria-label="Add one hour more">+</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band" aria-labelledby="h-big">
+  <div class="wrap two">
+    <div class="layers">
+      <svg viewBox="0 0 400 420" role="img" aria-label="The sentence The capital of France is goes down through a stack of layers. Early layers work out what each word is. Middle layers put the meaning together. Late layers pick the next word. Paris comes out.">
+        <g fill="none" stroke="currentColor" stroke-width="2"><path d="M30 78H370V138H30zM30 178H370V238H30zM30 278H370V338H30z"/><path d="M42 146H358M54 154H346M42 246H358M54 254H346M42 346H358M54 354H346" stroke="var(--line)"/><path d="M200 40V70M193 62L200 70L207 62M200 160V172M200 260V272M200 360V374M193 366L200 374L207 366"/></g>
+        <text class="t" x="200" y="26" text-anchor="middle">The capital of France is</text>
+        <text class="t" x="48" y="104">Early layers</text><text class="s" x="48" y="125">sort out what each word is</text>
+        <text class="t" x="48" y="204">Middle layers</text><text class="s" x="48" y="225">put the meaning together</text>
+        <text class="t" x="48" y="304">Late layers</text><text class="s" x="48" y="325">pick the next word</text>
+        <rect x="150" y="380" width="100" height="36" fill="#ffe28c"/><text class="t" x="200" y="404" text-anchor="middle" style="fill:#2b2100">Paris</text>
+      </svg>
+    </div>
+    <div class="stack">
+      <h2 id="h-big">Big models are the same story, tangled</h2>
+      <p>A big model does this for a great many ideas at once. Each word passes down through a stack of layers, and each layer adds a little to what the one before worked out.</p>
+      <p>Nobody assigned those jobs either. They showed up when people looked.</p>
+      <p>The trouble is that the parts are shared. One part of the machine works on many ideas, and one idea is spread across many parts. It's thrifty, and it makes the thing very hard to read, like a hundred letters written on the same sheet of paper.</p>
+      <p class="src"><a data-s="layers"></a>, <a data-s="concepts"></a></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.words{display:flex;flex-wrap:wrap;gap:8px;max-width:none}.words span{padding:9px 13px;background:#19363c;color:#dcebe8;border:3px solid #c27a63;font-size:19px;line-height:1.25}
+.words span.y{background:var(--lamp);color:var(--on-lamp);font-weight:600}.words span.w{border-color:#fff6f1}
+</style>
+<section class="band wall" id="look" aria-labelledby="h-look">
+  <div class="wrap two">
+    <div class="stack">
+      <h2 id="h-look">Every word looks back</h2>
+      <p>The sofa won't go through the door because it's too wide. What's too wide? You knew right away. Now make it "too narrow", and the answer jumps to something else.</p>
+      <p>No rule of grammar will do that for you. You have to know about sofas and doors.</p>
+      <p>The machine does it with a trick called <a class="q" data-q="attention" href="#quest-attention">attention</a>. Before it picks the next word, it looks back over everything so far and pulls in whatever helps. Nobody tells it where to look. Looking at the wrong word makes a bad bet, so the game teaches it to look at the right one.</p>
+      <p class="src"><a data-s="attention"></a>. This picture is simplified. A real model looks back in many ways at once.</p>
+    </div>
+    <div>
+      <p class="words" id="words"></p>
+      <p class="ans" style="margin-top:22px" aria-live="polite"><span id="what"></span> <b id="who"></b></p>
+      <div class="row" role="group" aria-label="Change one word" id="fit"><button data-w="wide">Too wide</button><button data-w="narrow">Too narrow</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.brain>div>h3{font-size:clamp(30px,3.4vw,40px);padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.brain .stack{padding:20px 0;border-bottom:1px solid var(--line)}.brain .stack>*+*{margin-top:.6em}.brain h4{margin:0;font-size:18px;font-weight:600;line-height:1.35}
+.brain svg{display:block;width:100%;max-width:340px}.brain svg text{font:600 15px "Libre Franklin",system-ui,sans-serif;fill:currentColor}
+</style>
+<section class="band" id="brain" aria-labelledby="h-brain">
+  <div class="wrap">
+    <div class="stack"><h2 id="h-brain">Is it like a brain?</h2><p>A little. But the places where it isn't may turn out to matter most.</p></div>
+    <div class="two brain" style="margin-top:clamp(24px,4vw,44px)"><div><h3>Alike</h3><div id="same"></div></div><div><h3>Not alike</h3><div id="different"></div></div></div>
+  </div>
+</section>
+
+<style>
+.chat{border:2px solid var(--ink);padding:clamp(18px,3vw,28px);display:grid;gap:12px;align-content:start}.chat .row{margin-bottom:8px}
+.chat q,.chat em{quotes:none;font-style:normal;padding:12px 16px;max-width:90%;border-radius:14px}.chat q{justify-self:end;border:2px solid var(--line)}.chat em{justify-self:start;background:var(--wall);color:#fff6f1;white-space:pre-line;min-height:3.4em}.chat em.good{background:var(--teal);color:#f3f6f1}
+</style>
+<section class="band" id="talk" aria-labelledby="h-talk" style="padding-top:0">
+  <div class="wrap two">
+    <div class="stack">
+      <h2 id="h-talk">Teaching it to talk to you</h2>
+      <p>What you have now isn't a chatbot. It's a machine that carries on with whatever text you give it. Ask it a question and you may well get another question, because that's what a quiz looks like.</p>
+      <p>So people <a class="q" data-q="lessons" href="#quest-lessons">show it good conversations</a>. Then they let it try, <a class="q" data-q="judge" href="#quest-judge">mark each try</a>, and turn the dials toward the good ones. That second part is called reinforcement learning, and it's roughly how you learned to ride a bike.</p>
+      <p>It makes an enormous difference. In one early test, people liked the answers of a small model trained this way better than those of a raw model with over a hundred times more dials.</p>
+      <p>But you get what you mark. If people give higher marks to answers that flatter them, the machine <a class="q" data-q="marks" href="#quest-marks">learns to flatter</a>. Keep that in mind when it tells you about its feelings.</p>
+      <p>The newest models also practise on puzzles a computer can check, like maths and code. Right earns a mark and wrong earns nothing. That's how they learned to <a class="q" data-q="think" href="#quest-think">think before they answer</a>.</p>
+      <p class="src"><a data-s="instruct"></a>, <a data-s="flattery"></a>, <a data-s="deepseek"></a></p>
+    </div>
+    <div class="chat">
+      <div class="row" role="group" aria-label="Which model answers"><button id="raw" aria-pressed="true">Fresh from the game</button><button id="taught" aria-pressed="false">After lessons</button></div>
+      <q>What's the capital of France?</q>
+      <em id="reply" aria-live="polite"></em>
+    </div>
+  </div>
+</section>
+
+<style>
+.house{margin-top:clamp(28px,4vw,46px);padding:clamp(18px,3vw,34px);background:#8a3a2b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 .5H24M0 6.5H24M7 0V6M19 6V12' stroke='%23762f22' fill='none'/%3E%3C/svg%3E");border-top:16px solid #b5614a;box-shadow:0 -6px 0 #eef5f2,0 12px 0 #eef5f2;color:#fff6f1}
+.floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,2vw,22px);margin:14px 0 28px}.floor:last-child{margin-bottom:0}
+.win,.door{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:5px;min-height:168px;padding:14px;text-align:left;background:#19363c;color:#f3f6f1;border:6px solid #c27a63;border-bottom-width:12px;border-radius:0}
+.win b,.door b{font:700 26px/1.02 "Big Shoulders Display","Arial Narrow",sans-serif}.win span,.door span{font-weight:400;font-size:15px;color:#b9cfcf}.win small{font-size:14px}
+.win:hover{background:#24505a}.win.y,.win.y:hover,.door.y{background:var(--lamp);color:var(--on-lamp)}.win.y span,.door.y span{color:#5d4a10}
+.door{border-radius:90px 90px 0 0;border-bottom:0;background:#17434a;align-items:center;text-align:center;margin-bottom:calc(-1*clamp(18px,3vw,34px));cursor:default}.door.y{cursor:pointer}
+@media(max-width:860px){.floor{grid-template-columns:1fr 1fr}.win{min-height:136px}.floor>:last-child{grid-column:1/-1}.win:last-child{min-height:96px}.door{width:min(100%,220px);margin-inline:auto}}
+</style>
+<section class="band dusk" id="quests" aria-labelledby="h-quests">
+  <div class="wrap">
+    <div class="stack"><h2 id="h-quests">Nine side quests</h2><p>Reading about it only gets you so far. Behind each window is an experiment you run yourself, with a machine that really learns in your browser. Finish it and the light goes on. Nothing you type leaves your device.</p><p id="lit-count" style="font-weight:600"></p></div>
+    <div class="house" id="floors"></div>
+  </div>
+</section>
+
+<style>
+.board{font:700 clamp(38px,6.4vw,78px)/1.04 "Big Shoulders Display","Arial Narrow",sans-serif;margin:0;max-width:16ch}
+.know{display:grid;gap:clamp(24px,4vw,56px);margin-top:clamp(32px,5vw,56px)}@media(min-width:880px){.know{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.know>div{border-top:2px solid var(--line);padding-top:16px}
+</style>
+<section class="band wall" id="mystery" aria-labelledby="h-mystery">
+  <div class="wrap">
+    <h2 id="h-mystery">We can build it, and we can't explain it</h2>
+    <div class="two" style="margin-top:clamp(24px,4vw,44px)">
+      <blockquote class="board">"What I cannot create, I do not understand."</blockquote>
+      <div class="stack"><p>That line was on Richard Feynman's blackboard when he died in 1988. Language models turn it around. We can create them, and we still don't understand them.</p><p>We didn't build one the way you build a bridge. We set up the game, let it run, and something grew.</p><p class="src"><a data-s="blackboard"></a></p></div>
+    </div>
+    <div class="know">
+      <div class="stack"><h3>What we know</h3><p>The whole recipe: the layers, the scoring, and exactly how the dials turn.</p></div>
+      <div class="stack"><h3>What we don't</h3><p>What formed inside, why it turned out so well, and what the next, bigger one will be able to do.</p></div>
+      <div class="stack"><h3>Why you can't just ask it</h3><p>Asked for 36 plus 59, an older Claude worked out a rough total and the exact last digit separately, then combined them. Asked how, it said it carried the 1. It had learned how people explain sums, which isn't the same as knowing how it does them. <span class="src"><a data-s="sums"></a></span></p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.doors{display:grid;gap:0;margin-top:clamp(28px,4vw,48px);border:2px solid var(--ink)}@media(min-width:760px){.doors{grid-template-columns:1fr 1fr}.doors>div+div{border-left:2px solid var(--ink);border-top:0!important}}
+.doors>div{padding:clamp(20px,3vw,36px)}.doors>div+div{border-top:2px solid var(--ink)}.doors svg{width:86px;display:block;margin-bottom:18px}
+</style>
+<section class="band" id="two" aria-labelledby="h-two">
+  <div class="wrap">
+    <div class="stack"><h2 id="h-two">Two questions are hiding in one word</h2><p>Feynman's father taught him that you can know a bird's name in every language and still know nothing about the bird. "Conscious" is a name like that. People use it for two different things, so let's pull them apart. <span class="src"><a data-s="bird"></a></span></p></div>
+    <div class="doors">
+      <div class="stack"><svg viewBox="0 0 86 104" aria-hidden="true"><path d="M2 2H84V102H2z" fill="#ffe28c" stroke="#8a3a2b" stroke-width="4"/><path d="M43 2V102M2 42H84" stroke="#8a3a2b" stroke-width="4"/></svg><h3>Are the lights on?</h3><p>Is there a place inside where an idea is held, so the machine can talk about it, reason with it and act on it? Philosophers call this access consciousness. You can run experiments on it.</p></div>
+      <div class="stack"><svg viewBox="0 0 86 104" aria-hidden="true"><path d="M2 2H84V102H2z" fill="#ffe28c" stroke="#8a3a2b" stroke-width="4"/><path d="M22 102C20 74 30 66 43 66S66 74 64 102z" fill="#17434a"/><circle cx="43" cy="50" r="14" fill="#17434a"/></svg><h3>Is anyone home?</h3><p>Does it feel like anything to be in there? Philosophers call this phenomenal consciousness. Nobody has a test for it, not even for the person next to you. You assume they feel things because they act like you and they're built like you.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.find{display:grid;gap:18px clamp(28px,5vw,72px);padding:clamp(26px,4vw,44px) 0;border-top:2px solid var(--line)}@media(min-width:880px){.find{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}}
+.find strong{color:var(--brick)}.bars{display:grid;gap:12px}.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:16px}.bars i{grid-column:1/-1;height:20px;background:var(--lamp);min-width:3px}.bars b{font-weight:600}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;max-width:420px}.dots i{aspect-ratio:1;border-radius:50%;border:2px solid var(--line)}.dots i.y{background:var(--lamp);border-color:var(--lamp)}
+.wins{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;max-width:420px}.wins i{aspect-ratio:3/4;background:#0f3036}.wins i.y{background:var(--lamp)}
+.talks{display:grid;gap:10px;justify-items:start}.talks span{padding:10px 14px;border-radius:14px;background:#0f3036}.talks span+span{background:var(--lamp);color:var(--on-lamp);justify-self:end}
+.note{font-size:14px;color:var(--mut);margin-top:10px}
+</style>
+<section class="band dusk" id="evidence" aria-labelledby="h-evidence">
+  <div class="wrap">
+    <div class="stack" style="margin-bottom:clamp(28px,4vw,48px)"><h2 id="h-evidence">What the microscope shows</h2><p>People can now look inside a model and change what they find. Here are four results, and what each one doesn't prove.</p></div>
+    <div id="findings"></div>
+    <p style="border-top:2px solid var(--line);padding-top:24px;max-width:66ch">Outside experts were asked about the workspace result. A team at Eleos AI said that, for evidence found by looking inside, it's "the most significant evidence of consciousness in LLMs so far". They're still very unsure whether anything is felt. <span class="src"><a data-s="commentary"></a></span> Others, reported in The Economist, doubt it shows more than a model playing a part. <span class="src"><a data-s="economist"></a></span></p>
+  </div>
+</section>
+
+<style>
+.pick{display:grid;gap:clamp(20px,4vw,56px);margin-top:clamp(28px,4vw,44px)}@media(min-width:820px){.pick{grid-template-columns:minmax(0,320px) minmax(0,1fr)}}
+#names{display:grid;gap:8px;align-content:start}#names button{text-align:left;display:flex;gap:12px;align-items:center;border-color:var(--line)}#names button[aria-pressed=true]{border-color:var(--lamp)}
+#names svg{flex:none;width:20px;height:26px}
+#theory dt{font-weight:600;margin-top:16px}#theory dd{margin:2px 0 0;max-width:58ch}#theory .v{font:800 clamp(38px,5vw,60px)/1 "Big Shoulders Display","Arial Narrow",sans-serif;color:var(--brick);margin:6px 0 4px}
+</style>
+<section class="band" id="theories" aria-labelledby="h-theories">
+  <div class="wrap">
+    <div class="stack"><h2 id="h-theories">Ask five theories</h2><p>Nobody agrees on what makes a person conscious, let alone a machine. In 2025, two of the leading theories were tested against each other on 256 people, and the results hurt both. <span class="src"><a data-s="headtohead"></a></span></p><p>So pick a theory, and see what it says about today's language models.</p></div>
+    <div class="pick"><div id="names" role="group" aria-label="Theories"></div><div id="theory" aria-live="polite"></div></div>
+    <div class="two" style="margin-top:clamp(36px,5vw,64px);border-top:2px solid var(--ink);padding-top:28px">
+      <h3 style="font-size:clamp(30px,4vw,46px)">Is a mind more like a storm, or more like a sum?</h3>
+      <div class="stack"><p>A storm in a computer never gets anyone wet. But a sum in a computer is a real sum.</p><p>If a mind is like a sum, the right pattern is enough, and it could run on chips. If it's like a storm, you need the real stuff, and no program will do. Most of the argument about AI comes down to that.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.list{display:grid;gap:clamp(26px,4vw,44px) clamp(28px,5vw,64px);margin-top:clamp(28px,4vw,48px)}@media(min-width:760px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.list>div{border-top:2px solid var(--line);padding-top:16px}.list strong{color:var(--brick)}
+</style>
+<section class="band wall" id="experiments" aria-labelledby="h-exp">
+  <div class="wrap">
+    <div class="stack"><h2 id="h-exp">Experiments worth doing</h2><p>Feynman's first rule of science was not to fool yourself, and he said you're the easiest person to fool. That goes double here, because these machines grew up on our own words. So look for signs they couldn't have picked up by copying us. <span class="src"><a data-s="fool"></a></span></p></div>
+    <div class="list" id="exps"></div>
+  </div>
+</section>
+<section class="band" aria-labelledby="h-tonight">
+  <div class="wrap">
+    <div class="stack"><h2 id="h-tonight">Things you can try tonight</h2><p>You don't need a lab. Any chatbot will do for the first three.</p></div>
+    <div class="list" id="ton"></div>
+  </div>
+</section>
+
+<section class="band dusk" id="people" aria-labelledby="h-people">
+  <div class="wrap two">
+    <div class="stack"><h2 id="h-people">Where people stand</h2><p>In 2025, <span data-n="forecasters"></span> specialists were asked about computers that can feel. Their middle answers are on the chart.</p><p>The public is bolder. In a survey of 300 Americans, about two-thirds gave ChatGPT at least some chance of having experiences.</p><p class="src"><a data-s="forecast"></a>, <a data-s="public"></a></p></div>
+    <div class="bars" id="forecast" style="align-self:center"></div>
+  </div>
+</section>
+
+<section class="band lit" id="number" aria-labelledby="h-number">
+  <div class="wrap two">
+    <div class="stack"><h2 id="h-number">Now, what's your number?</h2><p id="moved" aria-live="polite"></p><p>If it moved, what moved it? If it didn't, what would? That second question is the scientific one.</p></div>
+    <div class="dial"><label for="last">How likely is it that today's AI feels anything?</label><input type="range" id="last" min="0" max="100" value="50"><output for="last" id="last-o">50%</output></div>
+  </div>
+</section>
+
+<style>
+#list{margin:clamp(24px,3vw,36px) 0 0;padding:0;list-style:none;columns:2 420px;column-gap:56px;font-size:15px}#list li{break-inside:avoid;padding:9px 0;border-top:1px solid var(--line)}
+footer .two{align-items:start}
+</style>
+<section class="band" id="sources" aria-labelledby="h-sources">
+  <div class="wrap"><h2 id="h-sources">Check it yourself</h2><p style="margin-top:14px">Every study on this page is below. Last updated <span data-n="updated"></span>.</p><ul id="list"></ul></div>
+</section>
+<footer class="band dusk">
+  <div class="wrap two">
+    <h3 style="font-size:clamp(30px,4vw,44px)">Who wrote this, and why you should be suspicious</h3>
+    <div class="stack"><p>This page was made by a person who suspects the answer is yes, working with Claude, an AI that says it doesn't know. It tries to explain things the way Richard Feynman did, and any mistakes are ours.</p><p>Claude is made by Anthropic, and several of the studies here are Anthropic's own, done on Claude. So read the critics too, and don't take a language model's word for it. That includes this page.</p></div>
+  </div>
+</footer>
+
+<dialog id="room" aria-labelledby="room-title"></dialog>
+
+<script src="research.js"></script>
+<script src="tiny.js"></script>
+<script src="dinosaurs.js"></script>
+<script src="quests.js"></script>
+<script>
+{
+const R=window.RESEARCH,$=i=>document.getElementById(i),all=(s,f)=>document.querySelectorAll(s).forEach(f);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const name=s=>`${s.short||s.by}, ${s.year}`,link=k=>{const s=R.sources[k];return `<a href="${esc(s.url)}">${esc(name(s))}</a>`},cite=a=>a.length?`<p class="src">${a.map(link).join(', ')}</p>`:'';
+const words=n=>n>=1e12?`${+(n/1e12).toFixed(1)} trillion`:n>=1e9?`${Math.round(n/1e9)} billion`:String(n);
+
+all('a[data-s]',a=>{const s=R.sources[a.dataset.s];a.href=s.url;a.textContent=name(s);a.title=s.title});
+const facts={dials:words(R.dials),pieces:words(R.pieces),ratio:`About ${Math.round(R.pieces/R.dials)}`,forecasters:R.forecasters,updated:R.updated};
+all('[data-n]',e=>e.textContent=facts[e.dataset.n]);
+
+// The building
+const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const tints=['#ffe28c','#ffcba0','#f9bdb3','#d6ecee'];
+let ex=0,swapped=false;
+const drawBuilding=()=>{
+  const el=$('facade'),W=el.clientWidth,ph=W<620,H=ph?318:420;if(!W)return;
+  const c=ph?37:52,rh=ph?50:66,bx=ph?-10:Math.max(24,Math.round(W*.05)),bw=W-2*bx,top=ph?26:34,street=H-20;
+  const cols=Math.floor((bw-18)/c),ox=bx+(bw-cols*c)/2,oy=top+(ph?22:28),rows=Math.floor((street-oy)/rh);
+  const bc=Math.round((cols-5)/2),br=1,dc=ph?1:3,r=rnd(ex*7+(swapped?3:1)+cols);
+  let cells=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){if(x>=bc&&x<bc+5&&y>=br&&y<br+2)continue;if(y>=rows-1&&x>=dc&&x<dc+2)continue;cells.push([x,y])}
+  const lx=ph?W-24:bx+bw-c*2.5,share=.09+window.LIGHTS()*.91,order=cells.map((_,i)=>[r(),i]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).filter(i=>share>.99||Math.abs(ox+(cells[i][0]+.5)*c-lx)>c*.9),lit=new Set(order.slice(0,Math.round(cells.length*share)));
+  const cat=[...lit].find(i=>cells[i][1]>0);
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><pattern id="br" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 .5H24M0 6.5H24M7 0V6M19 6V12" stroke="#762f22" fill="none"/></pattern></defs>`;
+  if(!ph){for(let i=0,x=-10;x<W;i++){const w=60+r()*90,h=60+r()*110;s+=`<rect x="${x}" y="${street-h-90}" width="${w}" height="${h+90}" fill="#235a62"/>`;x+=w+4}}
+  s+=`<rect x="${bx}" y="${top}" width="${bw}" height="${street-top}" fill="#8a3a2b"/><rect x="${bx}" y="${top}" width="${bw}" height="${street-top}" fill="url(#br)"/>`;
+  s+=`<rect x="${bx-9}" y="${top-12}" width="${bw+18}" height="14" fill="#b5614a"/><rect x="${bx-9}" y="${top-17}" width="${bw+18}" height="6" fill="#eef5f2"/>`;
+  for(let x=bx+4;x<bx+bw-8;x+=20)s+=`<rect x="${x}" y="${top+2}" width="10" height="7" fill="#b5614a"/>`;
+  cells.forEach(([cx,cy],i)=>{
+    const x=ox+cx*c+c*.2,y=oy+cy*rh+4,w=c*.6,h=rh*.66,on=lit.has(i),t=tints[Math.floor(r()*4)],q=r();
+    s+=`<rect x="${x-3}" y="${y-5}" width="${w+6}" height="5" fill="#a9553f"/><rect x="${x-4}" y="${y+h}" width="${w+8}" height="4" fill="#c27a63"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${on?t:'#19363c'}"/>`;
+    if(on){s+=`<path d="M${x} ${y}h${w*.3}q-2 ${h*.6} ${-w*.3} ${h}zM${x+w} ${y}h${-w*.3}q2 ${h*.6} ${w*.3} ${h}z" fill="#7a3c22" opacity=".28"/>`;
+      if(i===cat){const a=x+w/2,b=y+h;s+=`<path d="M${a-8} ${b}c-1-9 1-13 4-15l-1-7 4 3h3l4-3-1 7c3 3 4 8 3 15zM${a+7} ${b}c5 0 6-5 4-9" fill="#3a1d12" stroke="#3a1d12" stroke-width="1"/>`}}
+    else if(q<.3)s+=`<rect x="${x}" y="${y}" width="${w}" height="${h*(.25+q)}" fill="#3a6067"/>`;
+    s+=`<path d="M${x+w/2} ${y}v${h}M${x} ${y+h*.45}h${w}" stroke="${on?'#8a4a2c':'#0f262b'}" stroke-width="${on?2:1.5}" fill="none"/>`});
+  const dx=ox+dc*c+c*.25,dy=oy+(rows-1)*rh+2,dw=c*1.5;
+  s+=`<path d="M${dx-6} ${street}V${dy+18}Q${dx+dw/2} ${dy-16} ${dx+dw+6} ${dy+18}V${street}z" fill="#c27a63"/><path d="M${dx} ${street}V${dy+20}Q${dx+dw/2} ${dy-8} ${dx+dw} ${dy+20}V${street}z" fill="#17434a"/><path d="M${dx} ${dy+22}Q${dx+dw/2} ${dy-8} ${dx+dw} ${dy+22}z" fill="#ffe28c"/><circle cx="${dx+dw-9}" cy="${(dy+street)/2+12}" r="2.5" fill="#ffe28c"/>`;
+  const gx=ox+bc*c+6,gy=oy+br*rh+2,gw=5*c-12,gh=2*rh-18,e=R.swaps[ex],word=swapped?e.to:e.from;
+  s+=`<rect x="${gx-7}" y="${gy-9}" width="${gw+14}" height="${gh+16}" fill="#c27a63"/><rect x="${gx-13}" y="${gy+gh+7}" width="${gw+26}" height="7" fill="#eef5f2"/><g class="big"><rect class="g" x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#ffe28c"/><path d="M${gx} ${gy}h${gw*.14}q-4 ${gh*.6} ${-gw*.14} ${gh}zM${gx+gw} ${gy}h${-gw*.14}q4 ${gh*.6} ${gw*.14} ${gh}z" fill="#e2a95a"/><text x="${gx+gw/2}" y="${gy+gh/2+(ph?13:18)}" style="font-size:${ph?40:56}px">${esc(word)}</text></g>`;
+  s+=`<rect y="${street}" width="${W}" height="20" fill="#eef5f2"/><rect y="${street+13}" width="${W}" height="7" fill="#c6d8d5"/>`;
+  const lh=ph?128:190;
+  s+=`<circle cx="${lx}" cy="${street-lh}" r="${ph?26:42}" fill="#ffe28c" opacity=".22"/><rect x="${lx-2.5}" y="${street-lh}" width="5" height="${lh+4}" fill="#0f262b"/><circle cx="${lx}" cy="${street-lh}" r="${ph?9:12}" fill="#fff3c4"/><rect x="${lx-10}" y="${street-2}" width="20" height="6" fill="#0f262b"/>`;
+  el.innerHTML=s+'</svg>';
+  el.setAttribute('aria-label',`A brick building at dusk. ${share>.5?'Most':share>.1?'Some':'Hardly any'} of its windows are lit. One large lit window holds the word ${word}.`)};
+const showSwap=()=>{const e=R.swaps[ex];$('tabs').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===ex));$('ask').textContent=`"${e.ask}"`;$('ans').textContent=swapped?e.b:e.a;$('swap').textContent=swapped?`Put ${e.from} back`:`Swap ${e.from} for ${e.to}`;drawBuilding()};
+$('tabs').innerHTML=R.swaps.map((e,i)=>`<button data-i="${i}">${esc(e.tab)}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){ex=+b.dataset.i;swapped=false;showSwap()}};
+$('swap').onclick=()=>{swapped=!swapped;showSwap()};
+let lastW=0;const facadeRO=new ResizeObserver(()=>{const w=$('facade').clientWidth;if(w!==lastW){lastW=w;drawBuilding()}});facadeRO.observe($('facade'));showSwap();document.addEventListener('lights',drawBuilding);
+
+// The chips
+const deck=[['mat',.5],['sofa',.3],['roof',.19],['moon',.01]],bets=[6,3,1,0];
+const sting=n=>n?Math.log2(10/n):Infinity,mean=b=>deck.reduce((t,[,p],i)=>t+p*sting(b[i]),0);
+let best=9;for(let a=1;a<8;a++)for(let b=1;b<9-a;b++)for(let c=1;c<10-a-b;c++)best=Math.min(best,mean([a,b,c,10-a-b-c]));
+let last=null;
+const showBets=()=>{const left=10-bets.reduce((a,b)=>a+b);
+  $('bets').innerHTML=deck.map(([w],i)=>`<div class="bet"><span class="pile">${'<i></i>'.repeat(bets[i])}</span><span>${w}</span><div><button data-b="${i}" data-d="-1" aria-label="Take a chip off ${w}" ${bets[i]?'':'disabled style="opacity:.4"'}>−</button><button data-b="${i}" data-d="1" aria-label="Put a chip on ${w}" ${left?'':'disabled style="opacity:.4"'}>+</button></div></div>`).join('');
+  $('left').textContent=left?`${left} chip${left>1?'s':''} left to place`:'All ten chips placed';
+  $('play').disabled=left>0;$('play').style.opacity=left?.5:1;
+  let t='';if(last!==null){const n=bets[last];t+=`<p>It was <b>${deck[last][0]}</b>. You had ${n||'no'} chip${n===1?'':'s'} on it, so your surprise is <b>${n?sting(n).toFixed(1):'off the chart'}</b>.</p>`}
+  if(!left)t+=bets.includes(0)?`<p>Keep these bets and one day the word will be ${deck[bets.lastIndexOf(0)][0]}. You said that couldn't happen.</p>`:`<p>Keep these bets for a thousand rounds and your average surprise is about ${mean(bets).toFixed(2)}. The lowest anyone can get here is ${best.toFixed(2)}.</p>`;
+  $('told').innerHTML=t};
+$('bets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.b,d=+b.dataset.d;bets[i]+=d;last=null;$('blank').textContent='?';showBets();$('bets').querySelector(`[data-b="${i}"][data-d="${d}"]`)?.focus()};
+$('play').onclick=()=>{let x=Math.random();last=deck.findIndex(([,p])=>(x-=p)<0);if(last<0)last=0;$('blank').textContent=deck[last][0];showBets()};
+showBets();
+
+// The clock
+let cs=10,ca=4;
+const showClock=()=>{const p=(h,r)=>[150+r*Math.sin(h*Math.PI/6),150-r*Math.cos(h*Math.PI/6)],end=(cs+ca-1)%12+1,[x1,y1]=p(cs,128),[x2,y2]=p(cs+ca,128),[hx,hy]=p(cs,78),[ex2,ey2]=p(cs+ca,78),t=(cs+ca)*30*Math.PI/180,hd=a=>`${x2-15*Math.cos(t+a)} ${y2-15*Math.sin(t+a)}`;
+  let s=`<svg viewBox="0 0 300 300" role="img" aria-label="A clock face. Start at ${cs}, turn ${ca} hours, and you land on ${end}."><circle cx="150" cy="150" r="114" fill="#0f3036" stroke="#f3f6f1" stroke-width="3"/>`;
+  for(let h=1;h<=12;h++){const[x,y]=p(h,96);s+=`<text x="${x}" y="${y+7}" style="${h===end?'fill:#ffe28c':''}">${h}</text>`}
+  s+=`<path d="M${x1} ${y1}A128 128 0 ${ca>6?1:0} 1 ${x2} ${y2}M${hd(.5)}L${x2} ${y2}L${hd(-.5)}" fill="none" stroke="#ffb59c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 150L${hx} ${hy}" stroke="#7fa3a4" stroke-width="6" stroke-linecap="round"/><path d="M150 150L${ex2} ${ey2}" stroke="#ffe28c" stroke-width="8" stroke-linecap="round"/><circle cx="150" cy="150" r="7" fill="#ffe28c"/></svg>`;
+  $('face').innerHTML=s;$('sum').textContent=`${cs} + ${ca} = ${end}`;$('cs').textContent=cs;$('ca').textContent=`+${ca}`};
+$('clock').onclick=e=>{const c=e.target.closest('button')?.dataset.c;if(!c)return;const d=c[1]==='+'?1:-1;if(c[0]==='s')cs=(cs+d+11)%12+1;else ca=Math.min(11,Math.max(1,ca+d));showClock()};
+showClock();
+
+// Looking back
+const fit=w=>{const wide=w==='wide',t=wide?'sofa':'door';
+  $('words').innerHTML=`The sofa won't go through the door because it's too ${w}`.split(' ').map(x=>`<span class="${x===t?'y':x===w?'w':''}">${esc(x)}</span>`).join('');
+  $('what').textContent=`What's too ${w}?`;$('who').textContent=`The ${t}`;$('fit').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===w))};
+$('fit').onclick=e=>{const b=e.target.closest('button');if(b)fit(b.dataset.w)};fit('wide');
+
+// Brains and machines
+const loopy=`<svg viewBox="0 0 340 176" role="img" aria-label="In a brain, signals go forward and loop back. In most models they only go forward."><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M151 50H203M196 43L203 50L196 57M241 50H293M286 43L293 50L286 57M151 136H203M196 129L203 136L196 143M241 136H293M286 129L293 136L286 143"/><g stroke="var(--brick)"><path d="M218 32C206 8 148 8 138 30M136 20L138 31L148 26M308 32C296 8 238 8 228 30M226 20L228 31L238 26"/></g></g><g fill="#ffe28c" stroke="#8a3a2b" stroke-width="3"><circle cx="133" cy="50" r="15"/><circle cx="223" cy="50" r="15"/><circle cx="313" cy="50" r="15"/><circle cx="133" cy="136" r="15"/><circle cx="223" cy="136" r="15"/><circle cx="313" cy="136" r="15"/></g><text x="0" y="55">Your brain</text><text x="0" y="141">Most models</text></svg>`;
+const kin=a=>a.map(x=>`<div class="stack"><h4>${esc(x.title)}</h4>${x.loops?loopy:''}<p>${esc(x.text)}</p>${cite(x.src)}</div>`).join('');
+$('same').innerHTML=kin(R.brain.same);$('different').innerHTML=kin(R.brain.different);
+
+// Before and after lessons
+const answer=good=>{$('raw').setAttribute('aria-pressed',!good);$('taught').setAttribute('aria-pressed',good);$('reply').className=good?'good':'';$('reply').textContent=good?'Paris.':"What's the capital of Spain?\nWhat's the capital of Italy?"};
+$('raw').onclick=()=>answer(false);$('taught').onclick=()=>answer(true);answer(false);
+
+// The evidence
+const bars=(a,u='%')=>a.map(b=>`<div><span>${esc(b.label)}</span><b>${b.v}${u}</b><i style="width:${b.v}%"></i></div>`).join('');
+const pics={
+  workspace:`<div class="wins" role="img" aria-label="Forty-eight windows with four lit">${Array.from({length:48},(_,i)=>`<i class="${[7,18,29,42].includes(i)?'y':''}"></i>`).join('')}</div><p class="note">Less than a tenth of the activity</p>`,
+  emotions:`<div class="bars">${bars(R.blackmail)}</div><p class="note">How often the model tried blackmail in the test story</p>`,
+  introspection:`<div class="dots" role="img" aria-label="One hundred dots with ${R.noticed} filled">${Array.from({length:100},(_,i)=>`<i class="${i<R.noticed?'y':''}"></i>`).join('')}</div><p class="note">Planted thoughts it noticed and named, at best</p>`,
+  word:`<div class="talks"><span>Are you conscious?</span><span>What answer would you like?</span></div><p class="note">Not a real reply, just the problem in a nutshell</p>`};
+$('findings').innerHTML=R.findings.map(f=>`<div class="find"><div>${pics[f.id]}</div><div class="stack"><h3>${esc(f.title)}</h3><p>${esc(f.saw)}</p><p><strong>But hold on.</strong> ${esc(f.but)}</p>${cite(f.src)}</div></div>`).join('');
+
+// The theories
+const lamp=l=>`<svg viewBox="0 0 20 26" aria-hidden="true"><path d="M1 1H19V25H1z" fill="${['#19363c','#5d6b52','#ffe28c'][l]}" stroke="#8a3a2b" stroke-width="2"/>${l===2?'<path d="M2 2H18V13H2z" fill="#19363c"/>':''}</svg>`;
+$('names').innerHTML=R.theories.map((t,i)=>`<button data-i="${i}">${lamp(t.light)}${esc(t.name)}</button>`).join('');
+const theory=i=>{const t=R.theories[i];$('names').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  $('theory').innerHTML=`<h3>${esc(t.name)}</h3><p style="margin-top:10px">${esc(t.idea)}</p><p class="v">${esc(t.verdict)}</p><dl style="margin:0"><dt>What it looks for</dt><dd>${esc(t.wants)}</dd><dt>What we see today</dt><dd>${esc(t.sees)}</dd></dl><div style="margin-top:16px">${cite(t.src)}</div>`};
+$('names').onclick=e=>{const b=e.target.closest('button');if(b)theory(+b.dataset.i)};theory(0);
+
+// Experiments, forecasts and sources
+$('exps').innerHTML=R.experiments.map(x=>`<div class="stack"><h3>${esc(x.title)}</h3><p>${esc(x.how)}</p><p><strong>The catch.</strong> ${esc(x.but)}</p>${cite(x.src)}</div>`).join('');
+$('ton').innerHTML=R.tonight.map(x=>`<div class="stack"><h3>${esc(x.title)}</h3><p>${esc(x.how)}</p>${x.link?`<p><a href="${esc(x.link.url)}">${esc(x.link.text)}</a></p>`:''}${cite(x.src)}</div>`).join('');
+$('forecast').innerHTML=bars(R.forecasts);
+$('list').innerHTML=Object.values(R.sources).sort((a,b)=>b.year-a.year||a.by.localeCompare(b.by)).map(s=>`<li>${esc(s.by)}, ${s.year}. <a href="${esc(s.url)}">${esc(s.title)}</a></li>`).join('');
+
+// Your number, kept only in this browser
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+let touched=get('home-last')!==null;
+const say=()=>{const a=+$('first').value,b=+$('last').value;$('first-o').textContent=a+'%';$('last-o').textContent=b+'%';$('moved').textContent=touched&&a!==b?`You started at ${a}% and you're now at ${b}%.`:`You started at ${a}%. Slide to where you are now.`};
+$('first').value=get('home-first')??50;$('last').value=get('home-last')??$('first').value;
+$('first').oninput=()=>{put('home-first',$('first').value);if(!touched)$('last').value=$('first').value;say()};
+$('last').oninput=()=>{touched=true;put('home-last',$('last').value);say()};say();
+}
+</script>
+</body>
+</html>
